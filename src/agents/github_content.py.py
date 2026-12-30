@@ -39,22 +39,31 @@ def fetch_github_repo_context(repo_url: str) -> dict:
 
 
 def create_post_from_github_repo(repo_url: str, max_slides: int = 5) -> dict:
-    """GitHub repo read karke 'What I Built' technical LinkedIn post + dynamic diagrams/visuals banata hai."""
-    safe_limit = min(max_slides, 9)
+    """GitHub repo read karke detailed 'What I Built' LinkedIn post + cohesive architecture flow banata hai."""
+    target_slides = max(4, min(max_slides, 9))
     repo_info = fetch_github_repo_context(repo_url)
 
     llm = get_llm("gemini").with_structured_output(GeneratedLinkedInPost)
     draft: GeneratedLinkedInPost = llm.invoke(
-        f"""Write a high-impact, authentic "What I Built" LinkedIn post for an AI/ML Engineer showcasing their GitHub project.
-- Start with a sharp 1-line hook (problem solved, no cliché "I'm excited to share").
-- Highlight architecture, tech stack, and real-world impact.
-- Include the repo link naturally: {repo_info['url']}
-- Design between 2 and {safe_limit} visual slides.
-- For each slide, intelligently choose:
-  * `layout_type`: use 'pipeline' for system architecture/data flow (format points as 'Component: Role'), 'comparison' for Problem vs Solution, and 'cards' for key features/results.
-  * `style_name`: choose from the 8 designer palettes for high visual contrast.
-  * `is_animated`: True for architecture/workflow pipelines, False for static slides.
-  * `badge`: crisp 2-3 word label (NEVER include 'ANIMATED').
+        f"""Write a detailed, authentic "What I Built" LinkedIn post for an AI/ML Engineer showcasing their GitHub project.
+
+STRICT POST REQUIREMENTS:
+- Length: 180 to 280 words (substantive, engaging engineering storytelling—NOT a brief summary).
+- Structure with clean spacing:
+  1. Sharp 1-line hook focused on the real problem solved (NO clichés like "I'm excited to share").
+  2. Why I built it (2-3 lines).
+  3. How it works: 3-4 crisp technical bullet points covering architecture, stack, and design choices.
+  4. Real-world result/lesson learned + natural repo link: {repo_info['url']}
+  5. Short engaging question for fellow builders + 4-5 hashtags.
+
+STRICT VISUAL SLIDE FLOW REQUIREMENTS:
+- Generate EXACTLY {target_slides} slides in a clean, logical flow:
+  * Slide 1: Problem & Project Overview (layout_type='cards', is_animated=False)
+  * Slide 2 & 3: System Architecture & Data Pipeline (layout_type='pipeline', format points as 'Component: Role', is_animated=True)
+  * Slide 4: Manual Approach vs This System (layout_type='comparison', is_animated=False)
+  * Remaining Slide(s): Tech Stack, Results & Takeaways (layout_type='cards', is_animated=False)
+- Pick ONE `style_name` for the ENTIRE post so all slides share the exact same color palette and look like a cohesive carousel.
+- Never use the word 'ANIMATED' in any badge.
 
 Repo Name: {repo_info['name']}
 Description: {repo_info['description']}
@@ -65,13 +74,13 @@ README Content:
     )
 
     visual_paths = []
-    for idx, slide in enumerate(draft.slides[:safe_limit], start=1):
+    for idx, slide in enumerate(draft.slides[:target_slides], start=1):
         local_path = generate_linkedin_visual(
             title=f"{idx}. {slide.slide_title}",
             key_points=slide.slide_points,
             filename=f"gh_{uuid.uuid4().hex[:6]}_s{idx}.png",
             badge=slide.badge,
-            style_name=slide.style_name,
+            style_name=draft.style_name,  # Poore post ke liye ek hi cohesive theme
             layout_type=slide.layout_type,
             is_animated=slide.is_animated,
         )

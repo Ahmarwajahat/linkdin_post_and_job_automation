@@ -1,60 +1,98 @@
-import re
-import textwrap
+import os
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-# 8 Eye-Catching Designer Styles (Model chooses by name)
-PALETTES = {
-    "sunset_coral": {
-        "bg_top": (45, 18, 58), "bg_bot": (118, 28, 72),
-        "card_bg": (255, 255, 255, 242), "title": "#FFFFFF", "text": "#1E1B24",
-        "muted": "#F5D0E6", "accent": "#FF5E62", "accent_alt": "#FF9966",
-        "badge_bg": "#FF9966", "badge_text": "#230C2E", "shape": (255, 153, 102, 42),
+# 8 Cohesive Designer Palettes (Har post ki saari slides ek hi theme use karengi)
+THEMES = {
+    "obsidian_amber": {
+        "bg": (15, 18, 28),
+        "card": (26, 31, 46),
+        "card_border": (52, 60, 84),
+        "accent": (245, 158, 11),
+        "accent_soft": (62, 46, 20),
+        "accent_2": (20, 184, 166),
+        "text": (248, 250, 252),
+        "muted": (175, 185, 205),
+        "badge_text": (15, 18, 28),
     },
     "emerald_ivory": {
-        "bg_top": (244, 249, 245), "bg_bot": (222, 240, 230),
-        "card_bg": (255, 255, 255, 248), "title": "#0D2B20", "text": "#1F3A2E",
-        "muted": "#4A6B5D", "accent": "#059669", "accent_alt": "#F59E0B",
-        "badge_bg": "#059669", "badge_text": "#FFFFFF", "shape": (5, 150, 105, 28),
+        "bg": (246, 248, 245),
+        "card": (255, 255, 255),
+        "card_border": (214, 226, 218),
+        "accent": (13, 122, 95),
+        "accent_soft": (225, 244, 237),
+        "accent_2": (217, 119, 6),
+        "text": (20, 32, 28),
+        "muted": (82, 100, 94),
+        "badge_text": (255, 255, 255),
+    },
+    "sunset_coral": {
+        "bg": (253, 247, 244),
+        "card": (255, 255, 255),
+        "card_border": (238, 216, 208),
+        "accent": (224, 90, 71),
+        "accent_soft": (253, 232, 228),
+        "accent_2": (30, 64, 175),
+        "text": (30, 24, 24),
+        "muted": (105, 92, 90),
+        "badge_text": (255, 255, 255),
     },
     "royal_gold": {
-        "bg_top": (24, 20, 48), "bg_bot": (54, 34, 92),
-        "card_bg": (38, 30, 68, 238), "title": "#FFFDF5", "text": "#F3EEFF",
-        "muted": "#C4B5FD", "accent": "#FBBF24", "accent_alt": "#F472B6",
-        "badge_bg": "#FBBF24", "badge_text": "#1A1433", "shape": (251, 191, 36, 34),
+        "bg": (18, 24, 43),
+        "card": (30, 39, 66),
+        "card_border": (60, 74, 112),
+        "accent": (234, 179, 8),
+        "accent_soft": (68, 56, 22),
+        "accent_2": (96, 165, 250),
+        "text": (248, 250, 252),
+        "muted": (180, 192, 218),
+        "badge_text": (18, 24, 43),
     },
     "terracotta_cream": {
-        "bg_top": (255, 248, 240), "bg_bot": (252, 232, 214),
-        "card_bg": (255, 255, 255, 248), "title": "#291811", "text": "#3D261C",
-        "muted": "#7C5848", "accent": "#E05A47", "accent_alt": "#2A9D8F",
-        "badge_bg": "#291811", "badge_text": "#FFD166", "shape": (224, 90, 71, 30),
+        "bg": (249, 244, 236),
+        "card": (255, 253, 250),
+        "card_border": (228, 214, 198),
+        "accent": (194, 84, 52),
+        "accent_soft": (246, 226, 218),
+        "accent_2": (31, 111, 120),
+        "text": (38, 28, 24),
+        "muted": (110, 94, 84),
+        "badge_text": (255, 255, 255),
     },
     "forest_peach": {
-        "bg_top": (15, 42, 46), "bg_bot": (26, 74, 78),
-        "card_bg": (22, 58, 62, 238), "title": "#FFFFFF", "text": "#E6F4F1",
-        "muted": "#99C9C4", "accent": "#FF8C69", "accent_alt": "#34D399",
-        "badge_bg": "#FF8C69", "badge_text": "#0F2A2E", "shape": (52, 211, 153, 32),
+        "bg": (17, 34, 30),
+        "card": (27, 49, 44),
+        "card_border": (52, 84, 76),
+        "accent": (251, 146, 108),
+        "accent_soft": (68, 48, 42),
+        "accent_2": (52, 211, 153),
+        "text": (245, 250, 248),
+        "muted": (172, 196, 188),
+        "badge_text": (17, 34, 30),
     },
     "swiss_crimson": {
-        "bg_top": (250, 247, 242), "bg_bot": (242, 235, 222),
-        "card_bg": (255, 255, 255, 248), "title": "#141414", "text": "#27272A",
-        "muted": "#6B655E", "accent": "#E63946", "accent_alt": "#E9C46A",
-        "badge_bg": "#E63946", "badge_text": "#FFFFFF", "shape": (230, 57, 70, 26),
-    },
-    "obsidian_amber": {
-        "bg_top": (20, 20, 23), "bg_bot": (36, 33, 40),
-        "card_bg": (34, 34, 42, 240), "title": "#FFFFFF", "text": "#E4E4E7",
-        "muted": "#A1A1AA", "accent": "#F59E0B", "accent_alt": "#EF4444",
-        "badge_bg": "#F59E0B", "badge_text": "#141417", "shape": (245, 158, 11, 30),
+        "bg": (247, 247, 245),
+        "card": (255, 255, 255),
+        "card_border": (222, 222, 218),
+        "accent": (200, 35, 51),
+        "accent_soft": (250, 226, 228),
+        "accent_2": (24, 24, 27),
+        "text": (20, 20, 22),
+        "muted": (96, 96, 104),
+        "badge_text": (255, 255, 255),
     },
     "rose_slate": {
-        "bg_top": (30, 27, 38), "bg_bot": (66, 34, 56),
-        "card_bg": (255, 250, 252, 242), "title": "#FFF5F7", "text": "#2D1E2F",
-        "muted": "#FBCFE8", "accent": "#EC4899", "accent_alt": "#F97316",
-        "badge_bg": "#EC4899", "badge_text": "#FFFFFF", "shape": (236, 72, 153, 36),
+        "bg": (24, 24, 34),
+        "card": (36, 37, 52),
+        "card_border": (66, 68, 92),
+        "accent": (244, 114, 156),
+        "accent_soft": (72, 38, 54),
+        "accent_2": (56, 189, 248),
+        "text": (248, 248, 252),
+        "muted": (182, 184, 204),
+        "badge_text": (24, 24, 34),
     },
 }
-PALETTE_NAMES = list(PALETTES.keys())
 
 
 def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -72,271 +110,313 @@ def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
         ]
     )
     for path in candidates:
-        if Path(path).exists():
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size=size)
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 
 
-def _text_size(draw: ImageDraw.ImageDraw, text: str, font) -> tuple[int, int]:
-    bbox = draw.textbbox((0, 0), text, font=font)
-    return bbox[2] - bbox[0], bbox[3] - bbox[1]
+def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list[str]:
+    words = text.strip().split()
+    if not words:
+        return []
+    lines, current = [], words[0]
+    for word in words[1:]:
+        test = f"{current} {word}"
+        bbox = draw.textbbox((0, 0), test, font=font)
+        if (bbox[2] - bbox[0]) <= max_width:
+            current = test
+        else:
+            lines.append(current)
+            current = word
+    lines.append(current)
+    return lines
 
 
-def _create_gradient_bg(w: int, h: int, top_rgb: tuple, bot_rgb: tuple) -> Image.Image:
-    base = Image.new("RGBA", (w, h))
-    draw = ImageDraw.Draw(base)
-    for y in range(h):
-        ratio = y / max(h - 1, 1)
-        r = int(top_rgb[0] + (bot_rgb[0] - top_rgb[0]) * ratio)
-        g = int(top_rgb[1] + (bot_rgb[1] - top_rgb[1]) * ratio)
-        b = int(top_rgb[2] + (bot_rgb[2] - top_rgb[2]) * ratio)
-        draw.line([(0, y), (w, y)], fill=(r, g, b, 255))
-    return base
+def _split_point(point: str) -> tuple[str, str]:
+    clean = point.strip().lstrip("•-* ").strip()
+    if ":" in clean:
+        head, body = clean.split(":", 1)
+        if len(head.strip()) <= 42 and body.strip():
+            return head.strip(), body.strip()
+    return "", clean
 
 
-def _draw_arrow(draw: ImageDraw.ImageDraw, x1: int, y1: int, x2: int, y2: int, color: str):
-    draw.line([(x1, y1), (x2, y2)], fill=color, width=5)
-    # Right-pointing arrowhead
-    draw.polygon([(x2, y2), (x2 - 12, y2 - 8), (x2 - 12, y2 + 8)], fill=color)
-
-
-def _render_frame(
+def _render_slide_frame(
     title: str,
     key_points: list[str],
-    pal: dict,
     badge: str,
-    layout_type: str = "cards",
+    theme: dict,
+    layout_type: str,
+    subtitle: str,
+    slide_index: int,
+    total_slides: int,
+    author_tag: str,
     visible_count: int | None = None,
 ) -> Image.Image:
-    W, H = 1200, 675
-    img = _create_gradient_bg(W, H, pal["bg_top"], pal["bg_bot"])
-    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    odraw = ImageDraw.Draw(overlay)
+    W, H = 1080, 1350  # LinkedIn 4:5 Portrait Carousel Standard
+    img = Image.new("RGB", (W, H), theme["bg"])
+    draw = ImageDraw.Draw(img)
 
-    # Decorative geometric accents & dot-matrix
-    sc = pal["shape"]
-    odraw.ellipse([W - 260, -110, W + 90, 240], fill=sc)
-    odraw.ellipse([W - 180, H - 220, W + 60, H + 40], outline=(sc[0], sc[1], sc[2], 70), width=6)
-    odraw.ellipse([-90, H - 180, 140, H + 50], fill=sc)
-    for dx in range(W - 240, W - 40, 26):
-        for dy in range(42, 150, 26):
-            odraw.ellipse([dx, dy, dx + 4, dy + 4], fill=(sc[0], sc[1], sc[2], 85))
+    # Fonts
+    f_badge = _load_font(22, bold=True)
+    f_counter = _load_font(24, bold=True)
+    f_title = _load_font(50, bold=True)
+    f_sub = _load_font(26, bold=False)
+    f_card_head = _load_font(30, bold=True)
+    f_card_body = _load_font(25, bold=False)
+    f_num = _load_font(28, bold=True)
+    f_footer = _load_font(22, bold=False)
+    f_footer_bold = _load_font(22, bold=True)
 
-    img = Image.alpha_composite(img, overlay)
-    draw = ImageDraw.Draw(img, "RGBA")
+    # Top Accent Stripe
+    draw.rectangle([0, 0, W, 14], fill=theme["accent"])
+    draw.rectangle([int(W * 0.72), 0, W, 14], fill=theme["accent_2"])
 
-    # Top dual-tone ribbon
-    draw.rectangle([(0, 0), (int(W * 0.65), 10)], fill=pal["accent"])
-    draw.rectangle([(int(W * 0.65), 0), (W, 10)], fill=pal["accent_alt"])
+    # Subtle Decorative Corner Glow/Accent Line
+    draw.line([(72, 1240), (W - 72, 1240)], fill=theme["card_border"], width=2)
 
-    f_badge = _load_font(15, bold=True)
-    f_title = _load_font(40, bold=True)
-    f_sub = _load_font(20, bold=True)
-    f_num = _load_font(20, bold=True)
-    f_body = _load_font(20, bold=False)
-    f_footer = _load_font(18, bold=True)
-    f_footer_r = _load_font(17, bold=False)
+    # Header: Badge Pill (Left) + Slide Counter (Right)
+    badge_text = (badge or "AI ENGINEERING").upper().replace("ANIMATED", "").strip()
+    bb = draw.textbbox((0, 0), badge_text, font=f_badge)
+    bw = (bb[2] - bb[0]) + 44
+    draw.rounded_rectangle([72, 56, 72 + bw, 108], radius=24, fill=theme["accent"])
+    draw.text((94, 68), badge_text, font=f_badge, fill=theme["badge_text"])
 
-    margin_x = 64
+    counter_text = f"{slide_index:02d} / {max(total_slides, slide_index):02d}"
+    cb = draw.textbbox((0, 0), counter_text, font=f_counter)
+    cw = cb[2] - cb[0]
+    draw.rounded_rectangle([W - 72 - cw - 36, 56, W - 72, 108], radius=24, fill=theme["card"], outline=theme["card_border"], width=2)
+    draw.text((W - 72 - cw - 18, 68), counter_text, font=f_counter, fill=theme["accent"])
 
-    # 1. Clean Content Badge (Never says "ANIMATED")
-    badge_text = badge.replace("ANIMATED", "").strip().upper() or "ENGINEERING INSIGHT"
-    bw, bh = _text_size(draw, badge_text, f_badge)
-    pad_x, pad_y = 18, 8
-    badge_box = [margin_x, 36, margin_x + bw + pad_x * 2, 36 + bh + pad_y * 2]
-    draw.rounded_rectangle(badge_box, radius=18, fill=pal["badge_bg"])
-    draw.text((margin_x + pad_x, 36 + pad_y - 1), badge_text, font=f_badge, fill=pal["badge_text"])
+    # Title
+    y = 142
+    title_lines = _wrap_text(draw, title, f_title, W - 144)[:3]
+    for line in title_lines:
+        draw.text((72, y), line, font=f_title, fill=theme["text"])
+        y += 62
 
-    # 2. Headline
-    y = badge_box[3] + 20
-    for line in textwrap.wrap(title.strip(), width=40)[:2]:
-        draw.text((margin_x, y), line, font=f_title, fill=pal["title"])
-        _, lh = _text_size(draw, line, f_title)
-        y += lh + 8
+    # Subtitle
+    if subtitle:
+        y += 8
+        sub_lines = _wrap_text(draw, subtitle, f_sub, W - 144)[:2]
+        for line in sub_lines:
+            draw.text((72, y), line, font=f_sub, fill=theme["muted"])
+            y += 36
 
-    y += 6
-    draw.rounded_rectangle([margin_x, y, margin_x + 120, y + 6], radius=3, fill=pal["accent"])
-    draw.rounded_rectangle([margin_x + 128, y, margin_x + 165, y + 6], radius=3, fill=pal["accent_alt"])
-    y += 28
+    # Divider under header
+    y += 18
+    draw.rectangle([72, y, 180, y + 6], fill=theme["accent"])
+    y += 34
 
-    points = [p.strip() for p in key_points if p and p.strip()][:4]
-    show_n = len(points) if visible_count is None else min(visible_count, len(points))
-    footer_top = H - 66
-    avail_h = footer_top - y - 20
+    points = key_points[:4] if key_points else ["Core engineering insight."]
+    if visible_count is not None:
+        points = points[:visible_count]
 
-    # 3A. DYNAMIC ARCHITECTURE PIPELINE DIAGRAM (Connected Boxes + Arrows)
-    if layout_type == "pipeline" and len(points) >= 2:
-        n = len(points)
-        arrow_gap = 42
-        node_w = (W - margin_x * 2 - arrow_gap * (n - 1)) // n
-        node_h = min(280, avail_h - 10)
-        ny = y + (avail_h - node_h) // 2
+    content_bottom = 1205
+    avail_h = content_bottom - y
 
-        for idx in range(show_n):
-            nx = margin_x + idx * (node_w + arrow_gap)
-            pill_color = pal["accent"] if idx % 2 == 0 else pal["accent_alt"]
+    # ================= LAYOUT 1: PIPELINE (FLOWCHART) =================
+    if layout_type == "pipeline":
+        n = max(len(key_points[:4]), 1)
+        arrow_h = 34
+        box_h = min(195, int((avail_h - arrow_h * (n - 1)) / n))
+        curr_y = y
 
-            # Shadow + Node Card
-            draw.rounded_rectangle([nx + 5, ny + 7, nx + node_w + 5, ny + node_h + 7], radius=16, fill=(0, 0, 0, 32))
-            draw.rounded_rectangle([nx, ny, nx + node_w, ny + node_h], radius=16, fill=pal["card_bg"])
-            # Top node header bar
-            draw.rounded_rectangle([nx, ny, nx + node_w, ny + 44], radius=16, fill=pill_color)
-            draw.rectangle([nx, ny + 26, nx + node_w, ny + 44], fill=pill_color)
-            step_lbl = f"STEP 0{idx + 1}"
-            sw, sh = _text_size(draw, step_lbl, f_badge)
-            draw.text((nx + (node_w - sw) // 2, ny + (44 - sh) // 2 - 1), step_lbl, font=f_badge, fill="#FFFFFF")
+        for idx, pt in enumerate(points, start=1):
+            head, body = _split_point(pt)
+            # Step Box
+            draw.rounded_rectangle(
+                [72, curr_y, W - 72, curr_y + box_h],
+                radius=22,
+                fill=theme["card"],
+                outline=theme["accent"] if idx == len(points) else theme["card_border"],
+                width=3 if idx == len(points) else 2,
+            )
+            # Left Number Badge
+            cx, cy = 126, curr_y + box_h // 2
+            draw.ellipse([cx - 28, cy - 28, cx + 28, cy + 28], fill=theme["accent"])
+            nb = draw.textbbox((0, 0), str(idx), font=f_num)
+            draw.text((cx - (nb[2] - nb[0]) // 2, cy - (nb[3] - nb[1]) // 2 - 4), str(idx), font=f_num, fill=theme["badge_text"])
 
-            # Split "Header: Detail" if colon exists
-            pt = points[idx]
-            if ":" in pt and len(pt.split(":", 1)[0]) <= 28:
-                head, desc = pt.split(":", 1)
-                head_lines = textwrap.wrap(head.strip(), width=max(14, node_w // 14))[:2]
-                desc_lines = textwrap.wrap(desc.strip(), width=max(16, node_w // 12))[:4]
+            # Text inside Step Box
+            tx = 180
+            max_tw = W - 72 - tx - 28
+            if head:
+                draw.text((tx, curr_y + 24), head[:46], font=f_card_head, fill=theme["accent"])
+                blines = _wrap_text(draw, body, f_card_body, max_tw)[:3]
+                by = curr_y + 68
+                for bl in blines:
+                    draw.text((tx, by), bl, font=f_card_body, fill=theme["text"])
+                    by += 33
             else:
-                head_lines = []
-                desc_lines = textwrap.wrap(pt, width=max(16, node_w // 12))[:5]
+                blines = _wrap_text(draw, body, f_card_body, max_tw)[:4]
+                by = curr_y + max(24, (box_h - len(blines) * 34) // 2)
+                for bl in blines:
+                    draw.text((tx, by), bl, font=f_card_body, fill=theme["text"])
+                    by += 34
 
-            ty = ny + 60
-            for hl in head_lines:
-                draw.text((nx + 16, ty), hl, font=f_sub, fill=pal["accent"])
-                ty += 26
-            if head_lines:
-                ty += 6
-            for dl in desc_lines:
-                draw.text((nx + 16, ty), dl, font=f_body, fill=pal["text"])
-                ty += 26
+            # Connecting Arrow to Next Step
+            if idx < len(points):
+                ay1 = curr_y + box_h + 2
+                ay2 = curr_y + box_h + arrow_h - 4
+                ax = W // 2
+                draw.line([(ax, ay1), (ax, ay2 - 8)], fill=theme["accent_2"], width=5)
+                draw.polygon([(ax - 12, ay2 - 12), (ax + 12, ay2 - 12), (ax, ay2)], fill=theme["accent_2"])
 
-            # Connecting Arrow to next node
-            if idx < show_n - 1:
-                ax1 = nx + node_w + 6
-                ax2 = nx + node_w + arrow_gap - 6
-                ay = ny + node_h // 2
-                _draw_arrow(draw, ax1, ay, ax2, ay, pal["accent_alt"])
+            curr_y += box_h + arrow_h
 
-    # 3B. 2-COLUMN COMPARISON LAYOUT (Before vs After / A vs B)
-    elif layout_type == "comparison" and len(points) >= 2:
-        mid = len(points) // 2
-        left_pts = points[:mid]
-        right_pts = points[mid:]
-        col_gap = 48
-        col_w = (W - margin_x * 2 - col_gap) // 2
-        col_h = min(300, avail_h)
-        cy = y + (avail_h - col_h) // 2
+    # ================= LAYOUT 2: COMPARISON (2 COLUMNS) =================
+    elif layout_type == "comparison":
+        mid_gap = 28
+        col_w = (W - 144 - mid_gap) // 2
+        left_x = 72
+        right_x = 72 + col_w + mid_gap
+        col_h = min(760, avail_h)
 
-        sides = [
-            ("CHALLENGE / BEFORE", left_pts, pal["accent"], margin_x),
-            ("SOLUTION / IMPACT", right_pts, pal["accent_alt"], margin_x + col_w + col_gap),
-        ]
-        for s_idx, (s_title, s_pts, s_color, sx) in enumerate(sides):
-            if visible_count is not None and s_idx >= visible_count:
-                continue
-            draw.rounded_rectangle([sx + 5, cy + 7, sx + col_w + 5, cy + col_h + 7], radius=16, fill=(0, 0, 0, 30))
-            draw.rounded_rectangle([sx, cy, sx + col_w, cy + col_h], radius=16, fill=pal["card_bg"])
-            draw.rounded_rectangle([sx, cy, sx + col_w, cy + 48], radius=16, fill=s_color)
-            draw.rectangle([sx, cy + 28, sx + col_w, cy + 48], fill=s_color)
-            draw.text((sx + 22, cy + 14), s_title, font=f_badge, fill="#FFFFFF")
+        # Split points evenly between Before / After
+        half = max(1, len(points) // 2)
+        left_pts = points[:half]
+        right_pts = points[half:] or points[:half]
 
-            ty = cy + 68
-            for pt in s_pts:
-                for wline in textwrap.wrap(f"• {pt}", width=38)[:3]:
-                    draw.text((sx + 22, ty), wline, font=f_body, fill=pal["text"])
-                    ty += 28
-                ty += 12
+        # Left Column (Before / Limitation)
+        draw.rounded_rectangle([left_x, y, left_x + col_w, y + col_h], radius=24, fill=theme["card"], outline=theme["card_border"], width=2)
+        draw.rounded_rectangle([left_x, y, left_x + col_w, y + 72], radius=24, fill=theme["card_border"])
+        draw.rectangle([left_x, y + 48, left_x + col_w, y + 72], fill=theme["card_border"])
+        draw.text((left_x + 28, y + 20), "BEFORE / MANUAL", font=f_card_head, fill=theme["text"])
 
-    # 3C. MODERN BENTO / STACKED CARDS
+        ly = y + 100
+        for pt in left_pts:
+            head, body = _split_point(pt)
+            if head:
+                draw.text((left_x + 28, ly), f"• {head}", font=f_card_head, fill=theme["muted"])
+                ly += 40
+            for bl in _wrap_text(draw, body, f_card_body, col_w - 56)[:4]:
+                draw.text((left_x + 28, ly), bl, font=f_card_body, fill=theme["text"])
+                ly += 34
+            ly += 24
+
+        # Right Column (After / Smart Approach)
+        draw.rounded_rectangle([right_x, y, right_x + col_w, y + col_h], radius=24, fill=theme["card"], outline=theme["accent"], width=3)
+        draw.rounded_rectangle([right_x, y, right_x + col_w, y + 72], radius=24, fill=theme["accent"])
+        draw.rectangle([right_x, y + 48, right_x + col_w, y + 72], fill=theme["accent"])
+        draw.text((right_x + 28, y + 20), "WITH THIS APPROACH", font=f_card_head, fill=theme["badge_text"])
+
+        ry = y + 100
+        for pt in right_pts:
+            head, body = _split_point(pt)
+            if head:
+                draw.text((right_x + 28, ry), f"✓ {head}", font=f_card_head, fill=theme["accent"])
+                ry += 40
+            for bl in _wrap_text(draw, body, f_card_body, col_w - 56)[:4]:
+                draw.text((right_x + 28, ry), bl, font=f_card_body, fill=theme["text"])
+                ry += 34
+            ry += 24
+
+    # ================= LAYOUT 3: EXPLAINER CARDS =================
     else:
-        if len(points) == 4:
-            gap = 20
-            card_w = (W - margin_x * 2 - gap) // 2
-            card_h = (avail_h - gap) // 2
-            for idx in range(show_n):
-                pt = points[idx]
-                row, col = divmod(idx, 2)
-                cx = margin_x + col * (card_w + gap)
-                cy = y + row * (card_h + gap)
-                draw.rounded_rectangle([cx + 5, cy + 7, cx + card_w + 5, cy + card_h + 7], radius=16, fill=(0, 0, 0, 28))
-                draw.rounded_rectangle([cx, cy, cx + card_w, cy + card_h], radius=16, fill=pal["card_bg"])
-                pill_color = pal["accent"] if idx % 2 == 0 else pal["accent_alt"]
-                draw.rounded_rectangle([cx + 18, cy + 18, cx + 64, cy + 50], radius=10, fill=pill_color)
-                num_str = f"0{idx + 1}"
-                nw, nh = _text_size(draw, num_str, f_num)
-                draw.text((cx + 18 + (46 - nw) // 2, cy + 18 + (32 - nh) // 2 - 1), num_str, font=f_num, fill="#FFFFFF")
-                ty = cy + 62
-                for wline in textwrap.wrap(pt, width=38)[:3]:
-                    draw.text((cx + 20, ty), wline, font=f_body, fill=pal["text"])
-                    ty += 27
-        else:
-            gap = 16
-            n = max(len(points), 1)
-            card_h = min(108, (avail_h - gap * (n - 1)) // n)
-            card_w = W - margin_x * 2
-            for idx in range(show_n):
-                pt = points[idx]
-                cy = y + idx * (card_h + gap)
-                draw.rounded_rectangle([margin_x + 5, cy + 7, margin_x + card_w + 5, cy + card_h + 7], radius=16, fill=(0, 0, 0, 28))
-                draw.rounded_rectangle([margin_x, cy, margin_x + card_w, cy + card_h], radius=16, fill=pal["card_bg"])
-                pill_color = pal["accent"] if idx % 2 == 0 else pal["accent_alt"]
-                draw.rounded_rectangle([margin_x, cy, margin_x + 12, cy + card_h], radius=6, fill=pill_color)
-                bx, by = margin_x + 28, cy + (card_h - 42) // 2
-                draw.rounded_rectangle([bx, by, bx + 52, by + 42], radius=12, fill=pill_color)
-                num_str = f"0{idx + 1}"
-                nw, nh = _text_size(draw, num_str, f_num)
-                draw.text((bx + (52 - nw) // 2, by + (42 - nh) // 2 - 1), num_str, font=f_num, fill="#FFFFFF")
-                wrapped = textwrap.wrap(pt, width=68)[:2]
-                ty = cy + (card_h - len(wrapped) * 28) // 2
-                for wline in wrapped:
-                    draw.text((bx + 70, ty), wline, font=f_body, fill=pal["text"])
-                    ty += 28
+        n = max(len(points), 1)
+        gap = 22
+        card_h = min(200, int((avail_h - gap * (n - 1)) / n))
+        curr_y = y
 
-    # 4. Clean Measured Footer
-    draw.line([(margin_x, footer_top), (W - margin_x, footer_top)], fill=(sc[0], sc[1], sc[2], 90), width=2)
-    draw.text((margin_x, footer_top + 18), "Ahmar Wajahat  |  AI & ML Engineer", font=f_footer, fill=pal["accent"])
-    right_footer = "github.com/Ahmarwajahat"
-    rw, _ = _text_size(draw, right_footer, f_footer_r)
-    draw.text((W - margin_x - rw, footer_top + 19), right_footer, font=f_footer_r, fill=pal["muted"])
+        for idx, pt in enumerate(points, start=1):
+            head, body = _split_point(pt)
+            draw.rounded_rectangle(
+                [72, curr_y, W - 72, curr_y + card_h],
+                radius=22,
+                fill=theme["card"],
+                outline=theme["card_border"],
+                width=2,
+            )
+            # Left Accent Bar inside card
+            draw.rounded_rectangle([72, curr_y, 86, curr_y + card_h], radius=8, fill=theme["accent"])
 
-    return img.convert("RGB")
+            # Pill Number
+            draw.rounded_rectangle([108, curr_y + 24, 166, curr_y + 68], radius=12, fill=theme["accent_soft"])
+            draw.text((120, curr_y + 30), f"0{idx}", font=f_counter, fill=theme["accent"])
+
+            tx = 188
+            max_tw = W - 72 - tx - 28
+            if head:
+                draw.text((tx, curr_y + 24), head[:44], font=f_card_head, fill=theme["text"])
+                blines = _wrap_text(draw, body, f_card_body, max_tw)[:3]
+                by = curr_y + 70
+                for bl in blines:
+                    draw.text((tx, by), bl, font=f_card_body, fill=theme["muted"])
+                    by += 33
+            else:
+                blines = _wrap_text(draw, body, f_card_body, max_tw)[:4]
+                by = curr_y + max(24, (card_h - len(blines) * 35) // 2)
+                for bl in blines:
+                    draw.text((tx, by), bl, font=f_card_body, fill=theme["text"])
+                    by += 35
+
+            curr_y += card_h + gap
+
+    # Footer
+    draw.text((72, 1266), author_tag, font=f_footer_bold, fill=theme["text"])
+    swipe_txt = "SWIPE FOR NEXT  →" if slide_index < total_slides else "SAVE & SHARE  ★"
+    sb = draw.textbbox((0, 0), swipe_txt, font=f_footer_bold)
+    draw.text((W - 72 - (sb[2] - sb[0]), 1266), swipe_txt, font=f_footer_bold, fill=theme["accent"])
+
+    return img
 
 
 def generate_linkedin_visual(
     title: str,
     key_points: list[str],
     filename: str = "visual.png",
-    badge: str = "ENGINEERING INSIGHT",
-    style_name: str | None = None,
+    badge: str = "AI ENGINEERING",
+    style_name: str = "obsidian_amber",
     layout_type: str = "cards",
     is_animated: bool = False,
+    subtitle: str = "",
+    slide_index: int = 1,
+    total_slides: int = 5,
+    author_tag: str = "Ahmar Wajahat  •  AI & Agentic Systems",
 ) -> str:
-    """
-    Model-driven visual generator:
-    - Picks from 8 designer styles
-    - Renders dynamic 'pipeline' diagram, 'comparison', or 'cards'
-    - Outputs animated .gif or crisp .png based on is_animated
-    """
-    if style_name and style_name in PALETTES:
-        pal = PALETTES[style_name]
-    else:
-        m = re.match(r"^\s*(\d+)\.", title)
-        idx = (int(m.group(1)) - 1) if m else 0
-        pal = PALETTES[PALETTE_NAMES[idx % len(PALETTE_NAMES)]]
-
+    """High-res 1080x1350 LinkedIn carousel slide (PNG ya optional GIF) generate karta hai."""
     out_dir = Path("data/visuals")
     out_dir.mkdir(parents=True, exist_ok=True)
+    theme = THEMES.get(style_name, THEMES["obsidian_amber"])
 
-    if is_animated:
-        gif_name = str(Path(filename).with_suffix(".gif"))
+    if is_animated and layout_type == "pipeline" and len(key_points) > 1:
+        gif_name = Path(filename).with_suffix(".gif").name
         out_path = out_dir / gif_name
-        points = [p.strip() for p in key_points if p and p.strip()][:4]
-        total_steps = 2 if layout_type == "comparison" else len(points)
         frames = [
-            _render_frame(title, points, pal, badge, layout_type=layout_type, visible_count=i)
-            for i in range(1, total_steps + 1)
+            _render_slide_frame(
+                title=title,
+                key_points=key_points,
+                badge=badge,
+                theme=theme,
+                layout_type=layout_type,
+                subtitle=subtitle,
+                slide_index=slide_index,
+                total_slides=total_slides,
+                author_tag=author_tag,
+                visible_count=step,
+            )
+            for step in range(1, min(len(key_points), 4) + 1)
         ]
-        durations = [800] * max(len(frames) - 1, 0) + [2600]
-        frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
+        # Hold final frame longer
+        durations = [900] * (len(frames) - 1) + [2600]
+        frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=durations, loop=0)
         return str(out_path)
 
-    img = _render_frame(title, key_points, pal, badge, layout_type=layout_type, visible_count=None)
-    out_path = out_dir / filename
+    out_path = out_dir / Path(filename).with_suffix(".png").name
+    img = _render_slide_frame(
+        title=title,
+        key_points=key_points,
+        badge=badge,
+        theme=theme,
+        layout_type=layout_type,
+        subtitle=subtitle,
+        slide_index=slide_index,
+        total_slides=total_slides,
+        author_tag=author_tag,
+    )
     img.save(out_path, format="PNG", optimize=True)
     return str(out_path)
