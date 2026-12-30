@@ -12,16 +12,37 @@ _LECTURE_CONTEXT_CACHE = ""
 
 
 class WeeklyTopics(BaseModel):
-    topics: list[str] = Field(description="7 distinct, engaging daily LinkedIn post topics extracted from the material.")
+    topics: list[str] = Field(
+        description="7 distinct, engaging daily LinkedIn post topics extracted from the material."
+    )
 
 
 class VisualSlide(BaseModel):
     slide_title: str = Field(description="Short punchy headline (max 8 words).")
     badge: str = Field(
-        description="Short 2-3 word topic tag (e.g., 'SYSTEM ARCHITECTURE', 'TECH STACK', 'KEY INSIGHT'). Never include the word 'ANIMATED'."
+        description="Short 2-3 word topic tag (e.g., 'THE PROBLEM', 'SYSTEM ARCHITECTURE', 'BEFORE VS AFTER', 'KEY TAKEAWAYS'). Never include the word 'ANIMATED'."
     )
     layout_type: Literal["pipeline", "comparison", "cards"] = Field(
-        description="Choose 'pipeline' for workflows/architectures (use 'Step Name: Detail' format), 'comparison' for before/after or tradeoffs, 'cards' for key takeaways."
+        description="Choose 'pipeline' for workflows/architectures (use 'Step Name: Detail' format), 'comparison' for before/after or tradeoffs, 'cards' for hooks or key takeaways."
+    )
+    is_animated: bool = Field(
+        description="Set True ONLY for step-by-step 'pipeline' slides where progressive reveal adds clarity; False for static cards/comparisons."
+    )
+    slide_points: list[str] = Field(
+        description="3 to 4 crisp, high-value points (max 12-14 words each). For 'pipeline', strictly use 'Component: short role' format."
+    )
+
+
+class GeneratedLinkedInPost(BaseModel):
+    post_text: str = Field(
+        description=(
+            "A well-structured, authentic LinkedIn post (180 to 280 words) with clear paragraph spacing:\n"
+            "1. Scroll-stopping 1-line hook (NO clichés like 'I am excited to share').\n"
+            "2. The core problem or concept explained simply.\n"
+            "3. Technical breakdown / 3-4 concise bullet points of how it works or why it matters.\n"
+            "4. Practical takeaway + 1 engaging closing question for comments.\n"
+            "5. 4-5 relevant hashtags at the bottom."
+        )
     )
     style_name: Literal[
         "sunset_coral",
@@ -32,21 +53,11 @@ class VisualSlide(BaseModel):
         "swiss_crimson",
         "obsidian_amber",
         "rose_slate",
-    ] = Field(description="Pick the best visual color theme matching the tone of this slide.")
-    is_animated: bool = Field(
-        description="Set True ONLY if step-by-step animation enhances this slide (like a pipeline/workflow); False for static cards/comparisons."
-    )
-    slide_points: list[str] = Field(
-        description="3-4 crisp points (for 'pipeline', format as 'Component: short role')."
-    )
-
-
-class GeneratedLinkedInPost(BaseModel):
-    post_text: str = Field(
-        description="Engaging, human-sounding LinkedIn post with a strong 1-line hook, clear takeaways, and 3-5 relevant hashtags."
+    ] = Field(
+        description="Pick ONE cohesive designer color theme for the ENTIRE post so all slides look unified and visually harmonious."
     )
     slides: list[VisualSlide] = Field(
-        description="2 to 6 structured visual slides tailored to the post content."
+        description="A cohesive multi-slide visual deck following a clear narrative flow (Problem -> Architecture/Workflow -> Comparison/Tradeoffs -> Key Results)."
     )
 
 
@@ -71,20 +82,35 @@ Notes:
 
 
 def create_post_with_visual(topic: str, max_slides: int = 5) -> dict:
-    """Topic par LinkedIn post + model-decided diagrams/animations generate karke Cloudinary par upload karta hai."""
-    safe_limit = min(max_slides, 9)
+    """Detailed LinkedIn post + cohesive multi-slide flow generate karke Cloudinary par upload karta hai."""
+    target_slides = max(4, min(max_slides, 9))
     llm = get_llm("gemini").with_structured_output(GeneratedLinkedInPost)
 
-    context_snippet = _LECTURE_CONTEXT_CACHE[:5000] if _LECTURE_CONTEXT_CACHE else "General AI/ML Engineering context."
+    context_snippet = (
+        _LECTURE_CONTEXT_CACHE[:5000]
+        if _LECTURE_CONTEXT_CACHE
+        else "General AI/ML Engineering context."
+    )
     draft: GeneratedLinkedInPost = llm.invoke(
-        f"""Write a sharp, authentic LinkedIn post for an AI/ML Engineer on the topic below.
-- Start with a strong 1-line hook (no cliché "I'm excited to share").
-- Design between 2 and {safe_limit} visual slides.
-- For each slide, intelligently choose:
-  * `layout_type`: 'pipeline' (for step-by-step architecture/flow), 'comparison' (for tradeoffs/before-after), or 'cards' (for insights).
-  * `style_name`: pick from the 8 designer palettes to keep visuals varied and eye-catching.
-  * `is_animated`: True for workflows/pipelines where step-by-step reveal helps, False otherwise.
-  * `badge`: short 2-3 word label (NEVER use the word 'ANIMATED').
+        f"""Write a high-impact, authentic LinkedIn post for an AI/ML Engineer on the topic below.
+
+STRICT POST REQUIREMENTS:
+- Length: 180 to 280 words (do NOT write a short 3-line post).
+- Structure with clean line breaks:
+  1. Strong 1-line hook (never use "I'm excited to share" or "Thrilled to announce").
+  2. Context / Problem statement (2-3 lines).
+  3. Technical deep-dive with 3-4 punchy bullet points.
+  4. Real-world takeaway + 1 short question to invite discussion.
+  5. 4-5 relevant hashtags.
+
+STRICT VISUAL SLIDE FLOW REQUIREMENTS:
+- Generate EXACTLY {target_slides} slides that tell a complete story in order:
+  * Slide 1: The Hook / Core Problem (layout_type='cards', is_animated=False)
+  * Slide 2 & 3: Architecture / Step-by-Step Workflow (layout_type='pipeline', format points as 'Component: Role', is_animated=True)
+  * Slide 4: Before vs After OR Tradeoffs (layout_type='comparison', is_animated=False)
+  * Remaining Slide(s): Real-World Impact & Key Takeaways (layout_type='cards', is_animated=False)
+- Choose ONE `style_name` for the entire post so every slide matches cleanly.
+- Never include the word 'ANIMATED' in any badge.
 
 Topic: {topic}
 
@@ -93,13 +119,13 @@ Reference Context:
     )
 
     visual_paths = []
-    for idx, slide in enumerate(draft.slides[:safe_limit], start=1):
+    for idx, slide in enumerate(draft.slides[:target_slides], start=1):
         local_path = generate_linkedin_visual(
             title=f"{idx}. {slide.slide_title}",
             key_points=slide.slide_points,
             filename=f"wk_{uuid.uuid4().hex[:6]}_s{idx}.png",
             badge=slide.badge,
-            style_name=slide.style_name,
+            style_name=draft.style_name,  # Poore post ke liye ek hi cohesive theme
             layout_type=slide.layout_type,
             is_animated=slide.is_animated,
         )
