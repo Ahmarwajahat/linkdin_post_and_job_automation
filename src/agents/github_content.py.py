@@ -2,6 +2,7 @@ import base64
 import re
 import uuid
 import requests
+
 from src.agents.visual_generator import generate_linkedin_visual
 from src.agents.weekly_content import GeneratedLinkedInPost
 from src.utils.cloud_media import upload_visual_to_cloudinary
@@ -38,7 +39,7 @@ def fetch_github_repo_context(repo_url: str) -> dict:
 
 
 def create_post_from_github_repo(repo_url: str, max_slides: int = 5) -> dict:
-    """GitHub repo read karke 'What I Built' technical LinkedIn post + architecture visuals banata hai."""
+    """GitHub repo read karke 'What I Built' technical LinkedIn post + dynamic diagrams/visuals banata hai."""
     safe_limit = min(max_slides, 9)
     repo_info = fetch_github_repo_context(repo_url)
 
@@ -48,7 +49,12 @@ def create_post_from_github_repo(repo_url: str, max_slides: int = 5) -> dict:
 - Start with a sharp 1-line hook (problem solved, no cliché "I'm excited to share").
 - Highlight architecture, tech stack, and real-world impact.
 - Include the repo link naturally: {repo_info['url']}
-- Design between 2 and {safe_limit} crisp visual cards (Problem -> Architecture/Stack -> Key Results/Workflow).
+- Design between 2 and {safe_limit} visual slides.
+- For each slide, intelligently choose:
+  * `layout_type`: use 'pipeline' for system architecture/data flow (format points as 'Component: Role'), 'comparison' for Problem vs Solution, and 'cards' for key features/results.
+  * `style_name`: choose from the 8 designer palettes for high visual contrast.
+  * `is_animated`: True for architecture/workflow pipelines, False for static slides.
+  * `badge`: crisp 2-3 word label (NEVER include 'ANIMATED').
 
 Repo Name: {repo_info['name']}
 Description: {repo_info['description']}
@@ -64,6 +70,10 @@ README Content:
             title=f"{idx}. {slide.slide_title}",
             key_points=slide.slide_points,
             filename=f"gh_{uuid.uuid4().hex[:6]}_s{idx}.png",
+            badge=slide.badge,
+            style_name=slide.style_name,
+            layout_type=slide.layout_type,
+            is_animated=slide.is_animated,
         )
         visual_paths.append(upload_visual_to_cloudinary(local_path))
 
