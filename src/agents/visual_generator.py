@@ -2,95 +2,103 @@ import os
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-# 8 Cohesive Designer Palettes (Har post ki saari slides ek hi theme use karengi)
+# Cohesive Designer Themes (Default: obsidian_amber — exact dark-slate + amber/teal look)
 THEMES = {
     "obsidian_amber": {
-        "bg": (15, 18, 28),
-        "card": (26, 31, 46),
-        "card_border": (52, 60, 84),
-        "accent": (245, 158, 11),
-        "accent_soft": (62, 46, 20),
-        "accent_2": (20, 184, 166),
+        "bg": (14, 19, 31),
+        "card": (22, 30, 46),
+        "card_border": (45, 58, 82),
+        "accent": (245, 166, 35),      # Warm Amber
+        "accent_2": (20, 184, 166),    # Crisp Teal
+        "accent_soft": (24, 52, 58),   # Soft Teal tint for "After" header
         "text": (248, 250, 252),
-        "muted": (175, 185, 205),
-        "badge_text": (15, 18, 28),
+        "muted": (156, 169, 191),
+        "badge_text": (14, 19, 31),
+        "danger": (239, 68, 68),
+    },
+    "royal_gold": {
+        "bg": (16, 22, 38),
+        "card": (26, 35, 58),
+        "card_border": (54, 68, 102),
+        "accent": (234, 179, 8),
+        "accent_2": (96, 165, 250),
+        "accent_soft": (28, 48, 82),
+        "text": (248, 250, 252),
+        "muted": (168, 182, 208),
+        "badge_text": (16, 22, 38),
+        "danger": (248, 113, 113),
     },
     "emerald_ivory": {
         "bg": (246, 248, 245),
         "card": (255, 255, 255),
         "card_border": (214, 226, 218),
         "accent": (13, 122, 95),
-        "accent_soft": (225, 244, 237),
         "accent_2": (217, 119, 6),
+        "accent_soft": (225, 244, 237),
         "text": (20, 32, 28),
         "muted": (82, 100, 94),
         "badge_text": (255, 255, 255),
+        "danger": (220, 38, 38),
     },
     "sunset_coral": {
         "bg": (253, 247, 244),
         "card": (255, 255, 255),
         "card_border": (238, 216, 208),
         "accent": (224, 90, 71),
-        "accent_soft": (253, 232, 228),
         "accent_2": (30, 64, 175),
+        "accent_soft": (253, 232, 228),
         "text": (30, 24, 24),
         "muted": (105, 92, 90),
         "badge_text": (255, 255, 255),
-    },
-    "royal_gold": {
-        "bg": (18, 24, 43),
-        "card": (30, 39, 66),
-        "card_border": (60, 74, 112),
-        "accent": (234, 179, 8),
-        "accent_soft": (68, 56, 22),
-        "accent_2": (96, 165, 250),
-        "text": (248, 250, 252),
-        "muted": (180, 192, 218),
-        "badge_text": (18, 24, 43),
+        "danger": (220, 38, 38),
     },
     "terracotta_cream": {
         "bg": (249, 244, 236),
         "card": (255, 253, 250),
         "card_border": (228, 214, 198),
         "accent": (194, 84, 52),
-        "accent_soft": (246, 226, 218),
         "accent_2": (31, 111, 120),
+        "accent_soft": (246, 226, 218),
         "text": (38, 28, 24),
         "muted": (110, 94, 84),
         "badge_text": (255, 255, 255),
+        "danger": (220, 38, 38),
     },
     "forest_peach": {
-        "bg": (17, 34, 30),
-        "card": (27, 49, 44),
-        "card_border": (52, 84, 76),
+        "bg": (15, 30, 27),
+        "card": (24, 45, 40),
+        "card_border": (48, 78, 70),
         "accent": (251, 146, 108),
-        "accent_soft": (68, 48, 42),
         "accent_2": (52, 211, 153),
+        "accent_soft": (28, 62, 54),
         "text": (245, 250, 248),
-        "muted": (172, 196, 188),
-        "badge_text": (17, 34, 30),
+        "muted": (166, 190, 182),
+        "badge_text": (15, 30, 27),
+        "danger": (248, 113, 113),
     },
     "swiss_crimson": {
         "bg": (247, 247, 245),
         "card": (255, 255, 255),
         "card_border": (222, 222, 218),
         "accent": (200, 35, 51),
-        "accent_soft": (250, 226, 228),
         "accent_2": (24, 24, 27),
+        "accent_soft": (250, 226, 228),
         "text": (20, 20, 22),
         "muted": (96, 96, 104),
         "badge_text": (255, 255, 255),
+        "danger": (200, 35, 51),
     },
     "rose_slate": {
-        "bg": (24, 24, 34),
-        "card": (36, 37, 52),
-        "card_border": (66, 68, 92),
+        "bg": (20, 21, 32),
+        "card": (32, 34, 49),
+        "card_border": (60, 64, 90),
         "accent": (244, 114, 156),
-        "accent_soft": (72, 38, 54),
         "accent_2": (56, 189, 248),
+        "accent_soft": (32, 56, 78),
         "text": (248, 248, 252),
-        "muted": (182, 184, 204),
-        "badge_text": (24, 24, 34),
+        "muted": (176, 180, 202),
+        "badge_text": (20, 21, 32),
+        "danger": (248, 113, 113),
     },
 }
 
@@ -139,7 +147,7 @@ def _split_point(point: str) -> tuple[str, str]:
     clean = point.strip().lstrip("•-* ").strip()
     if ":" in clean:
         head, body = clean.split(":", 1)
-        if len(head.strip()) <= 42 and body.strip():
+        if len(head.strip()) <= 40 and body.strip():
             return head.strip(), body.strip()
     return "", clean
 
@@ -156,211 +164,196 @@ def _render_slide_frame(
     author_tag: str,
     visible_count: int | None = None,
 ) -> Image.Image:
-    W, H = 1080, 1350  # LinkedIn 4:5 Portrait Carousel Standard
+    W, H = 1600, 1000  # Ultra-crisp 16:10 Designer Card
     img = Image.new("RGB", (W, H), theme["bg"])
     draw = ImageDraw.Draw(img)
 
     # Fonts
     f_badge = _load_font(22, bold=True)
     f_counter = _load_font(24, bold=True)
-    f_title = _load_font(50, bold=True)
-    f_sub = _load_font(26, bold=False)
-    f_card_head = _load_font(30, bold=True)
-    f_card_body = _load_font(25, bold=False)
-    f_num = _load_font(28, bold=True)
+    f_title = _load_font(62, bold=True)
+    f_sub = _load_font(27, bold=False)
+    f_num = _load_font(34, bold=True)
+    f_card_head = _load_font(28, bold=True)
+    f_card_body = _load_font(22, bold=False)
+    f_col_head = _load_font(24, bold=True)
     f_footer = _load_font(22, bold=False)
     f_footer_bold = _load_font(22, bold=True)
 
-    # Top Accent Stripe
-    draw.rectangle([0, 0, W, 14], fill=theme["accent"])
-    draw.rectangle([int(W * 0.72), 0, W, 14], fill=theme["accent_2"])
+    # Top Accent Bar (Amber + Teal split)
+    accent_color = theme["accent_2"] if layout_type == "pipeline" else theme["accent"]
+    draw.rectangle([0, 0, W, 10], fill=accent_color)
+    draw.rectangle([int(W * 0.72), 0, W, 10], fill=theme["accent_2"] if accent_color == theme["accent"] else theme["accent"])
 
-    # Subtle Decorative Corner Glow/Accent Line
-    draw.line([(72, 1240), (W - 72, 1240)], fill=theme["card_border"], width=2)
-
-    # Header: Badge Pill (Left) + Slide Counter (Right)
+    # Header: Pill Badge (Left) + Slide Counter (Right)
     badge_text = (badge or "AI ENGINEERING").upper().replace("ANIMATED", "").strip()
     bb = draw.textbbox((0, 0), badge_text, font=f_badge)
     bw = (bb[2] - bb[0]) + 44
-    draw.rounded_rectangle([72, 56, 72 + bw, 108], radius=24, fill=theme["accent"])
-    draw.text((94, 68), badge_text, font=f_badge, fill=theme["badge_text"])
+    draw.rounded_rectangle([76, 56, 76 + bw, 102], radius=22, fill=accent_color)
+    draw.text((98, 66), badge_text, font=f_badge, fill=theme["badge_text"])
 
     counter_text = f"{slide_index:02d} / {max(total_slides, slide_index):02d}"
     cb = draw.textbbox((0, 0), counter_text, font=f_counter)
-    cw = cb[2] - cb[0]
-    draw.rounded_rectangle([W - 72 - cw - 36, 56, W - 72, 108], radius=24, fill=theme["card"], outline=theme["card_border"], width=2)
-    draw.text((W - 72 - cw - 18, 68), counter_text, font=f_counter, fill=theme["accent"])
+    draw.text((W - 76 - (cb[2] - cb[0]), 64), counter_text, font=f_counter, fill=theme["muted"])
 
-    # Title
-    y = 142
-    title_lines = _wrap_text(draw, title, f_title, W - 144)[:3]
-    for line in title_lines:
-        draw.text((72, y), line, font=f_title, fill=theme["text"])
-        y += 62
+    # Title (Max 2 lines)
+    y = 132
+    for line in _wrap_text(draw, title, f_title, W - 152)[:2]:
+        draw.text((76, y), line, font=f_title, fill=theme["text"])
+        y += 74
 
-    # Subtitle
+    # Subtitle (Max 2 lines)
     if subtitle:
-        y += 8
-        sub_lines = _wrap_text(draw, subtitle, f_sub, W - 144)[:2]
-        for line in sub_lines:
-            draw.text((72, y), line, font=f_sub, fill=theme["muted"])
-            y += 36
+        y += 6
+        for line in _wrap_text(draw, subtitle, f_sub, W - 180)[:2]:
+            draw.text((76, y), line, font=f_sub, fill=theme["muted"])
+            y += 38
 
-    # Divider under header
-    y += 18
-    draw.rectangle([72, y, 180, y + 6], fill=theme["accent"])
-    y += 34
+    content_top = max(y + 34, 345)
+    content_bottom = 865
+    avail_h = content_bottom - content_top
 
     points = key_points[:4] if key_points else ["Core engineering insight."]
     if visible_count is not None:
         points = points[:visible_count]
 
-    content_bottom = 1205
-    avail_h = content_bottom - y
-
-    # ================= LAYOUT 1: PIPELINE (FLOWCHART) =================
+    # ================= LAYOUT 1: HORIZONTAL PIPELINE (FLOWCHART) =================
     if layout_type == "pipeline":
-        n = max(len(key_points[:4]), 1)
-        arrow_h = 34
-        box_h = min(195, int((avail_h - arrow_h * (n - 1)) / n))
-        curr_y = y
+        n = max(len(points), 1)
+        arrow_w = 44
+        total_w = W - 152
+        box_w = int((total_w - arrow_w * (n - 1)) / n)
+        box_h = min(410, avail_h)
+        curr_x = 76
+        box_y = content_top + (avail_h - box_h) // 2
 
         for idx, pt in enumerate(points, start=1):
             head, body = _split_point(pt)
-            # Step Box
             draw.rounded_rectangle(
-                [72, curr_y, W - 72, curr_y + box_h],
-                radius=22,
+                [curr_x, box_y, curr_x + box_w, box_y + box_h],
+                radius=20,
                 fill=theme["card"],
-                outline=theme["accent"] if idx == len(points) else theme["card_border"],
-                width=3 if idx == len(points) else 2,
+                outline=theme["accent_2"] if idx == n else theme["card_border"],
+                width=2,
             )
-            # Left Number Badge
-            cx, cy = 126, curr_y + box_h // 2
-            draw.ellipse([cx - 28, cy - 28, cx + 28, cy + 28], fill=theme["accent"])
-            nb = draw.textbbox((0, 0), str(idx), font=f_num)
-            draw.text((cx - (nb[2] - nb[0]) // 2, cy - (nb[3] - nb[1]) // 2 - 4), str(idx), font=f_num, fill=theme["badge_text"])
+            # Centered Step Tag [1]
+            step_lbl = f"[{idx}]"
+            sb = draw.textbbox((0, 0), step_lbl, font=f_num)
+            draw.text(
+                (curr_x + (box_w - (sb[2] - sb[0])) // 2, box_y + 32),
+                step_lbl,
+                font=f_num,
+                fill=theme["accent_2"],
+            )
 
-            # Text inside Step Box
-            tx = 180
-            max_tw = W - 72 - tx - 28
+            # Heading
+            ty = box_y + 94
             if head:
-                draw.text((tx, curr_y + 24), head[:46], font=f_card_head, fill=theme["accent"])
-                blines = _wrap_text(draw, body, f_card_body, max_tw)[:3]
-                by = curr_y + 68
-                for bl in blines:
-                    draw.text((tx, by), bl, font=f_card_body, fill=theme["text"])
-                    by += 33
-            else:
-                blines = _wrap_text(draw, body, f_card_body, max_tw)[:4]
-                by = curr_y + max(24, (box_h - len(blines) * 34) // 2)
-                for bl in blines:
-                    draw.text((tx, by), bl, font=f_card_body, fill=theme["text"])
-                    by += 34
+                for hl in _wrap_text(draw, head, f_card_head, box_w - 36)[:2]:
+                    hb = draw.textbbox((0, 0), hl, font=f_card_head)
+                    draw.text((curr_x + (box_w - (hb[2] - hb[0])) // 2, ty), hl, font=f_card_head, fill=theme["text"])
+                    ty += 36
+                ty += 12
 
-            # Connecting Arrow to Next Step
-            if idx < len(points):
-                ay1 = curr_y + box_h + 2
-                ay2 = curr_y + box_h + arrow_h - 4
-                ax = W // 2
-                draw.line([(ax, ay1), (ax, ay2 - 8)], fill=theme["accent_2"], width=5)
-                draw.polygon([(ax - 12, ay2 - 12), (ax + 12, ay2 - 12), (ax, ay2)], fill=theme["accent_2"])
+            # Body
+            for bl in _wrap_text(draw, body, f_card_body, box_w - 36)[:5]:
+                blb = draw.textbbox((0, 0), bl, font=f_card_body)
+                draw.text((curr_x + (box_w - (blb[2] - blb[0])) // 2, ty), bl, font=f_card_body, fill=theme["muted"])
+                ty += 31
 
-            curr_y += box_h + arrow_h
+            # Horizontal Arrow to Next Box
+            if idx < n:
+                ax1 = curr_x + box_w + 8
+                ax2 = curr_x + box_w + arrow_w - 8
+                ay = box_y + box_h // 2
+                draw.line([(ax1, ay), (ax2 - 8, ay)], fill=theme["accent_2"], width=4)
+                draw.polygon([(ax2 - 12, ay - 9), (ax2 - 12, ay + 9), (ax2, ay)], fill=theme["accent_2"])
 
-    # ================= LAYOUT 2: COMPARISON (2 COLUMNS) =================
+            curr_x += box_w + arrow_w
+
+    # ================= LAYOUT 2: 2-COLUMN COMPARISON (BEFORE VS AFTER) =================
     elif layout_type == "comparison":
-        mid_gap = 28
-        col_w = (W - 144 - mid_gap) // 2
-        left_x = 72
-        right_x = 72 + col_w + mid_gap
-        col_h = min(760, avail_h)
+        gap = 36
+        col_w = (W - 152 - gap) // 2
+        col_h = min(460, avail_h)
+        left_x = 76
+        right_x = 76 + col_w + gap
+        col_y = content_top + (avail_h - col_h) // 2
 
-        # Split points evenly between Before / After
         half = max(1, len(points) // 2)
         left_pts = points[:half]
         right_pts = points[half:] or points[:half]
 
-        # Left Column (Before / Limitation)
-        draw.rounded_rectangle([left_x, y, left_x + col_w, y + col_h], radius=24, fill=theme["card"], outline=theme["card_border"], width=2)
-        draw.rounded_rectangle([left_x, y, left_x + col_w, y + 72], radius=24, fill=theme["card_border"])
-        draw.rectangle([left_x, y + 48, left_x + col_w, y + 72], fill=theme["card_border"])
-        draw.text((left_x + 28, y + 20), "BEFORE / MANUAL", font=f_card_head, fill=theme["text"])
+        # Left Box (Manual / Traditional)
+        draw.rounded_rectangle([left_x, col_y, left_x + col_w, col_y + col_h], radius=20, fill=theme["card"], outline=theme["card_border"], width=2)
+        draw.text((left_x + 32, col_y + 28), "✕  MANUAL / TRADITIONAL", font=f_col_head, fill=theme["danger"])
+        draw.line([(left_x + 32, col_y + 72), (left_x + col_w - 32, col_y + 72)], fill=theme["card_border"], width=2)
 
-        ly = y + 100
+        ly = col_y + 96
         for pt in left_pts:
             head, body = _split_point(pt)
-            if head:
-                draw.text((left_x + 28, ly), f"• {head}", font=f_card_head, fill=theme["muted"])
-                ly += 40
-            for bl in _wrap_text(draw, body, f_card_body, col_w - 56)[:4]:
-                draw.text((left_x + 28, ly), bl, font=f_card_body, fill=theme["text"])
+            text_line = f"• {head}: {body}" if head else f"• {body}"
+            for bl in _wrap_text(draw, text_line, f_card_body, col_w - 64)[:3]:
+                draw.text((left_x + 32, ly), bl, font=f_card_body, fill=theme["text"])
                 ly += 34
-            ly += 24
+            ly += 18
 
-        # Right Column (After / Smart Approach)
-        draw.rounded_rectangle([right_x, y, right_x + col_w, y + col_h], radius=24, fill=theme["card"], outline=theme["accent"], width=3)
-        draw.rounded_rectangle([right_x, y, right_x + col_w, y + 72], radius=24, fill=theme["accent"])
-        draw.rectangle([right_x, y + 48, right_x + col_w, y + 72], fill=theme["accent"])
-        draw.text((right_x + 28, y + 20), "WITH THIS APPROACH", font=f_card_head, fill=theme["badge_text"])
+        # Right Box (Automated / Smart Approach)
+        draw.rounded_rectangle([right_x, col_y, right_x + col_w, col_y + col_h], radius=20, fill=theme["accent_soft"], outline=theme["accent_2"], width=2)
+        draw.text((right_x + 32, col_y + 28), "✓  WITH THIS APPROACH", font=f_col_head, fill=theme["accent_2"])
+        draw.line([(right_x + 32, col_y + 72), (right_x + col_w - 32, col_y + 72)], fill=theme["accent_2"], width=2)
 
-        ry = y + 100
+        ry = col_y + 96
         for pt in right_pts:
             head, body = _split_point(pt)
-            if head:
-                draw.text((right_x + 28, ry), f"✓ {head}", font=f_card_head, fill=theme["accent"])
-                ry += 40
-            for bl in _wrap_text(draw, body, f_card_body, col_w - 56)[:4]:
-                draw.text((right_x + 28, ry), bl, font=f_card_body, fill=theme["text"])
+            text_line = f"• {head}: {body}" if head else f"• {body}"
+            for bl in _wrap_text(draw, text_line, f_card_body, col_w - 64)[:3]:
+                draw.text((right_x + 32, ry), bl, font=f_card_body, fill=theme["text"])
                 ry += 34
-            ry += 24
+            ry += 18
 
-    # ================= LAYOUT 3: EXPLAINER CARDS =================
+    # ================= LAYOUT 3: 3-COLUMN HORIZONTAL CARDS =================
     else:
-        n = max(len(points), 1)
-        gap = 22
-        card_h = min(200, int((avail_h - gap * (n - 1)) / n))
-        curr_y = y
+        cards = points[:3]  # Clean 3-column bento row
+        n = max(len(cards), 1)
+        gap = 28
+        card_w = (W - 152 - gap * (n - 1)) // n
+        card_h = min(430, avail_h)
+        curr_x = 76
+        card_y = content_top + (avail_h - card_h) // 2
 
-        for idx, pt in enumerate(points, start=1):
+        for idx, pt in enumerate(cards, start=1):
             head, body = _split_point(pt)
             draw.rounded_rectangle(
-                [72, curr_y, W - 72, curr_y + card_h],
-                radius=22,
+                [curr_x, card_y, curr_x + card_w, card_y + card_h],
+                radius=20,
                 fill=theme["card"],
                 outline=theme["card_border"],
                 width=2,
             )
-            # Left Accent Bar inside card
-            draw.rounded_rectangle([72, curr_y, 86, curr_y + card_h], radius=8, fill=theme["accent"])
+            # Top Number Tag [01]
+            draw.text((curr_x + 30, card_y + 30), f"[0{idx}]", font=f_num, fill=theme["accent"])
 
-            # Pill Number
-            draw.rounded_rectangle([108, curr_y + 24, 166, curr_y + 68], radius=12, fill=theme["accent_soft"])
-            draw.text((120, curr_y + 30), f"0{idx}", font=f_counter, fill=theme["accent"])
-
-            tx = 188
-            max_tw = W - 72 - tx - 28
+            ty = card_y + 96
             if head:
-                draw.text((tx, curr_y + 24), head[:44], font=f_card_head, fill=theme["text"])
-                blines = _wrap_text(draw, body, f_card_body, max_tw)[:3]
-                by = curr_y + 70
-                for bl in blines:
-                    draw.text((tx, by), bl, font=f_card_body, fill=theme["muted"])
-                    by += 33
-            else:
-                blines = _wrap_text(draw, body, f_card_body, max_tw)[:4]
-                by = curr_y + max(24, (card_h - len(blines) * 35) // 2)
-                for bl in blines:
-                    draw.text((tx, by), bl, font=f_card_body, fill=theme["text"])
-                    by += 35
+                for hl in _wrap_text(draw, head, f_card_head, card_w - 60)[:2]:
+                    draw.text((curr_x + 30, ty), hl, font=f_card_head, fill=theme["text"])
+                    ty += 38
+                ty += 12
 
-            curr_y += card_h + gap
+            for bl in _wrap_text(draw, body, f_card_body, card_w - 60)[:6]:
+                draw.text((curr_x + 30, ty), bl, font=f_card_body, fill=theme["muted"])
+                ty += 32
 
-    # Footer
-    draw.text((72, 1266), author_tag, font=f_footer_bold, fill=theme["text"])
-    swipe_txt = "SWIPE FOR NEXT  →" if slide_index < total_slides else "SAVE & SHARE  ★"
+            curr_x += card_w + gap
+
+    # Footer Divider + Author + Swipe CTA
+    draw.line([(76, 905), (W - 76, 905)], fill=theme["card_border"], width=2)
+    draw.text((76, 928), author_tag, font=f_footer, fill=theme["muted"])
+
+    swipe_txt = "SWIPE FOR MORE  →" if slide_index < total_slides else "SAVE & SHARE  ★"
     sb = draw.textbbox((0, 0), swipe_txt, font=f_footer_bold)
-    draw.text((W - 72 - (sb[2] - sb[0]), 1266), swipe_txt, font=f_footer_bold, fill=theme["accent"])
+    draw.text((W - 76 - (sb[2] - sb[0]), 928), swipe_txt, font=f_footer_bold, fill=theme["accent"])
 
     return img
 
@@ -378,33 +371,10 @@ def generate_linkedin_visual(
     total_slides: int = 5,
     author_tag: str = "Ahmar Wajahat  •  AI & Agentic Systems",
 ) -> str:
-    """High-res 1080x1350 LinkedIn carousel slide (PNG ya optional GIF) generate karta hai."""
+    """High-res 1600x1000 LinkedIn carousel slide generate karta hai."""
     out_dir = Path("data/visuals")
     out_dir.mkdir(parents=True, exist_ok=True)
     theme = THEMES.get(style_name, THEMES["obsidian_amber"])
-
-    if is_animated and layout_type == "pipeline" and len(key_points) > 1:
-        gif_name = Path(filename).with_suffix(".gif").name
-        out_path = out_dir / gif_name
-        frames = [
-            _render_slide_frame(
-                title=title,
-                key_points=key_points,
-                badge=badge,
-                theme=theme,
-                layout_type=layout_type,
-                subtitle=subtitle,
-                slide_index=slide_index,
-                total_slides=total_slides,
-                author_tag=author_tag,
-                visible_count=step,
-            )
-            for step in range(1, min(len(key_points), 4) + 1)
-        ]
-        # Hold final frame longer
-        durations = [900] * (len(frames) - 1) + [2600]
-        frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=durations, loop=0)
-        return str(out_path)
 
     out_path = out_dir / Path(filename).with_suffix(".png").name
     img = _render_slide_frame(

@@ -1,8 +1,3 @@
-import base64
-import os
-from datetime import datetime, time, timedelta
-from pathlib import Path
-import streamlit as st
 import sys
 from pathlib import Path
 
@@ -10,7 +5,12 @@ ROOT_DIR = str(Path(__file__).resolve().parent.parent)
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-# Cloud پر ری اسٹارٹ ہونے کے بعد data/cv.pdf خودکار ریسٹور کریں
+import base64
+import os
+from datetime import datetime, time, timedelta
+import streamlit as st
+
+# Cloud par restart ke baad data/cv.pdf auto-restore karein
 if not Path("data/cv.pdf").exists() and os.getenv("CV_PDF_BASE64"):
     Path("data").mkdir(exist_ok=True)
     Path("data/cv.pdf").write_bytes(base64.b64decode(os.getenv("CV_PDF_BASE64")))
@@ -66,7 +66,6 @@ if cag:
 else:
     st.sidebar.warning("Pehle apni CV PDF upload karein.")
 
-# Linux Auto-Start صرف لوکل لیپ ٹاپ پر دکھائیں (Cloud پر نہیں)
 if not os.getenv("IS_CLOUD"):
     st.sidebar.markdown("---")
     st.sidebar.header("⚙️ Laptop Startup Mode")
@@ -96,7 +95,7 @@ with tab1:
     days_back = c_days.number_input("Last N Days", min_value=1, max_value=14, value=3)
     threshold = c_thresh.slider("Match Threshold (%)", min_value=40, max_value=95, value=65, step=5)
 
-    if c_btn.button("🔍 Fetch & Filter", type="primary", width="stretch"):
+    if c_btn.button("🔍 Fetch & Filter", type="primary", use_container_width=True):
         with st.spinner("Gmail scan aur AI matching chal rahi hai..."):
             notifs = fetch_daily_job_notifications(days=int(days_back), max_emails=15)
             if notifs:
@@ -202,15 +201,18 @@ with tab2:
     if src_mode == "💻 GitHub Repository URL":
         gh_col1, gh_col2 = st.columns([3, 1])
         repo_url = gh_col1.text_input("Public GitHub Repo URL:", placeholder="https://github.com/Ahmarwajahat/realtime-network-threat-detector")
-        gh_slides = gh_col2.slider("Max Visuals", 1, 9, 5)
+        gh_slides = gh_col2.slider("Slides Count", 4, 9, 5)
         if st.button("🚀 Generate 'What I Built' Post from GitHub", type="primary"):
             if not repo_url.strip():
                 st.error("GitHub repo URL enter karein.")
             else:
-                with st.spinner("Reading GitHub README & generating architecture visuals..."):
+                with st.spinner("Reading GitHub README & generating cohesive carousel visuals..."):
                     st.session_state.generated_post = create_post_from_github_repo(repo_url, max_slides=gh_slides)
     else:
-        lecture_file = st.file_uploader("Upload Weekly Lecture PDF (.pdf)", type=["pdf"], key="lec_up")
+        pdf_col1, pdf_col2 = st.columns([3, 1])
+        lecture_file = pdf_col1.file_uploader("Upload Weekly Lecture PDF (.pdf)", type=["pdf"], key="lec_up")
+        pdf_slides = pdf_col2.slider("Slides Count", 4, 9, 5, key="pdf_slides_cnt")
+
         if lecture_file:
             Path("data").mkdir(exist_ok=True)
             with open("data/lecture_temp.pdf", "wb") as f:
@@ -227,7 +229,7 @@ with tab2:
                 prog = st.progress(0)
                 start_date = datetime.now().date()
                 for i, t in enumerate(topics[:7]):
-                    post_data = create_post_with_visual(t)
+                    post_data = create_post_with_visual(t, max_slides=pdf_slides)
                     run_dt = datetime.combine(start_date + timedelta(days=i), new_def_time)
                     schedule_linkedin_post(t, post_data["post_text"], post_data["visual_paths"], run_dt)
                     prog.progress((i + 1) / min(len(topics), 7))
@@ -236,23 +238,27 @@ with tab2:
             st.markdown("#### Ya Single Topic Review & Customize Karein:")
             chosen_topic = st.selectbox("Select Topic:", topics)
             if st.button("Generate Single Post & Visuals"):
-                with st.spinner("Generating post & uploading visuals to Cloudinary..."):
-                    st.session_state.generated_post = create_post_with_visual(chosen_topic)
+                with st.spinner("Generating rich post & unified carousel visuals..."):
+                    st.session_state.generated_post = create_post_with_visual(chosen_topic, max_slides=pdf_slides)
 
     if st.session_state.get("generated_post"):
         post_data = st.session_state.generated_post
-        st.markdown("### 🎨 Select / Deselect Cloudinary Visuals")
+        st.markdown("### 🎨 Select / Deselect Carousel Slides (Unified Theme)")
         visual_urls = post_data.get("visual_paths", [])
         selected_urls = []
         if visual_urls:
-            cols = st.columns(len(visual_urls))
-            for idx, url in enumerate(visual_urls):
-                with cols[idx]:
-                    st.image(url, width="stretch")
-                    if st.checkbox(f"Include Visual {idx + 1}", value=True, key=f"chk_{idx}_{url}"):
-                        selected_urls.append(url)
+            # Clean 3-column grid so 5-9 slides stay big and crisp
+            for row_start in range(0, len(visual_urls), 3):
+                row_urls = visual_urls[row_start : row_start + 3]
+                cols = st.columns(3)
+                for col_idx, url in enumerate(row_urls):
+                    slide_num = row_start + col_idx + 1
+                    with cols[col_idx]:
+                        st.image(url, use_container_width=True)
+                        if st.checkbox(f"Include Slide {slide_num}", value=True, key=f"chk_{slide_num}_{url}"):
+                            selected_urls.append(url)
 
-        edited_text = st.text_area("Post Text:", value=post_data["post_text"], height=220)
+        edited_text = st.text_area("Post Text:", value=post_data["post_text"], height=300)
         d_col, t_col = st.columns(2)
         s_date = d_col.date_input("Date", datetime.now().date())
         s_time = t_col.time_input("Time (Default auto-applied, override anytime):", value=new_def_time)
@@ -260,7 +266,7 @@ with tab2:
 
         if st.button("💾 Save & Schedule to Cloud (Neon)", type="primary"):
             schedule_linkedin_post(post_data["topic"], edited_text, selected_urls, run_dt)
-            st.success(f"Scheduled with {len(selected_urls)} image(s) for {run_dt.strftime('%Y-%m-%d %H:%M')}!")
+            st.success(f"Scheduled with {len(selected_urls)} slide(s) for {run_dt.strftime('%Y-%m-%d %H:%M')}!")
 
 # ================= TAB 3: CLOUD QUEUE & OVERRIDES =================
 with tab3:
@@ -288,7 +294,7 @@ with tab3:
 
                 with c_img:
                     for vp in p.get("visual_paths", []):
-                        st.image(vp, width=130)
+                        st.image(vp, width=160)
     else:
         st.info("Neon DB mein abhi koi scheduled post nahi hai.")
 
