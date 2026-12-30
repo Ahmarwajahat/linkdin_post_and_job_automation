@@ -33,3 +33,11 @@ data/
 Thumbs.db
 .vscode/
 .idea/
+.env
+venv/
+__pycache__/
+credentials.json
+token.json
+data/cv.pdf
+data/lecture_temp.pdf
+data/chroma_db/
