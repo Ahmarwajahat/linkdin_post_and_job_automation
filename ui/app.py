@@ -3,6 +3,12 @@ import os
 from datetime import datetime, time, timedelta
 from pathlib import Path
 import streamlit as st
+import sys
+from pathlib import Path
+
+ROOT_DIR = str(Path(__file__).resolve().parent.parent)
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 
 # Cloud پر ری اسٹارٹ ہونے کے بعد data/cv.pdf خودکار ریسٹور کریں
 if not Path("data/cv.pdf").exists() and os.getenv("CV_PDF_BASE64"):
