@@ -1,6 +1,13 @@
+import base64
+import os
 from datetime import datetime, time, timedelta
 from pathlib import Path
 import streamlit as st
+
+# Cloud پر ری اسٹارٹ ہونے کے بعد data/cv.pdf خودکار ریسٹور کریں
+if not Path("data/cv.pdf").exists() and os.getenv("CV_PDF_BASE64"):
+    Path("data").mkdir(exist_ok=True)
+    Path("data/cv.pdf").write_bytes(base64.b64decode(os.getenv("CV_PDF_BASE64")))
 
 from src.agents.cv_ingestor import ingest_cv_pdf, load_cag_profile
 from src.agents.github_content import create_post_from_github_repo
@@ -53,18 +60,20 @@ if cag:
 else:
     st.sidebar.warning("Pehle apni CV PDF upload karein.")
 
-st.sidebar.markdown("---")
-st.sidebar.header("⚙️ Laptop Startup Mode")
-auto_boot = is_autostart_enabled()
-mode = st.sidebar.radio(
-    "App Run Mode:",
-    ["Manual (Run yourself)", "Auto-Start on Laptop Boot"],
-    index=1 if auto_boot else 0,
-)
-if mode == "Auto-Start on Laptop Boot" and not auto_boot:
-    st.sidebar.success(enable_autostart())
-elif mode == "Manual (Run yourself)" and auto_boot:
-    st.sidebar.info(disable_autostart())
+# Linux Auto-Start صرف لوکل لیپ ٹاپ پر دکھائیں (Cloud پر نہیں)
+if not os.getenv("IS_CLOUD"):
+    st.sidebar.markdown("---")
+    st.sidebar.header("⚙️ Laptop Startup Mode")
+    auto_boot = is_autostart_enabled()
+    mode = st.sidebar.radio(
+        "App Run Mode:",
+        ["Manual (Run yourself)", "Auto-Start on Laptop Boot"],
+        index=1 if auto_boot else 0,
+    )
+    if mode == "Auto-Start on Laptop Boot" and not auto_boot:
+        st.sidebar.success(enable_autostart())
+    elif mode == "Manual (Run yourself)" and auto_boot:
+        st.sidebar.info(disable_autostart())
 
 # --- TABS ---
 tab1, tab2, tab3, tab4 = st.tabs([
